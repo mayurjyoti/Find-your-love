@@ -20,8 +20,7 @@ body {
     align-items: center;
     justify-content: center;
     font-family: Arial, sans-serif;
-    background: linear-gradient(135deg,
-        #ff758c, #ff7eb3, #a18cd1);
+    background: linear-gradient(135deg, #ff758c, #ff7eb3, #a18cd1);
 }
 
 .container {
@@ -39,6 +38,10 @@ h1 {
     color: #ff477e;
 }
 
+h2 {
+    color: #51405c;
+}
+
 p {
     color: #555;
     line-height: 1.6;
@@ -53,17 +56,22 @@ button {
     background: #ff477e;
     color: white;
     font-size: 16px;
+    font-weight: bold;
     cursor: pointer;
+    transition: transform .2s, background .2s;
 }
 
 button:active {
-    transform: scale(0.98);
+    transform: scale(0.96);
+    background: #e93670;
 }
 
 input {
     width: 100%;
     padding: 12px;
     margin-top: 12px;
+    border: 2px solid #ffd0df;
+    border-radius: 12px;
 }
 
 .page {
@@ -72,6 +80,7 @@ input {
 
 .page.active {
     display: block;
+    animation: appear .5s ease;
 }
 
 .heart {
@@ -133,12 +142,41 @@ input {
     }
 }
 
-#status {
+#locationStatus,
+#photoStatus {
     color: #ff477e;
     font-size: 14px;
     margin-top: 12px;
+    line-height: 1.5;
 }
 
+#capture {
+    background: #9b78cf;
+}
+
+#resultPage {
+    padding: 10px 0;
+}
+
+.footer {
+    margin-top: 20px;
+    font-size: 11px;
+    color: #aaa;
+}
+
+@media (max-width: 380px) {
+    .container {
+        padding: 22px 16px;
+    }
+
+    h1 {
+        font-size: 25px;
+    }
+
+    .heart {
+        font-size: 55px;
+    }
+}
 </style>
 </head>
 
@@ -266,7 +304,15 @@ input {
             It does not identify a real admirer.
         </p>
 
+        <button onclick="location.reload()">
+            Try Again 🔄
+        </button>
+
     </section>
+
+    <div class="footer">
+        HeartMatch • Just for Fun ❤️
+    </div>
 
 </div>
 
@@ -281,7 +327,9 @@ crossorigin="anonymous">
 
 <script>
 
-/* VARIABLES */
+/* =================================
+   VARIABLES
+================================= */
 
 let selectedPhoto = null;
 
@@ -290,7 +338,9 @@ let cameraStream = null;
 let locationAllowed = false;
 
 
-/* PAGE NAVIGATION */
+/* =================================
+   PAGE NAVIGATION
+================================= */
 
 function showPage(id) {
 
@@ -298,12 +348,19 @@ function showPage(id) {
         page.classList.remove('active');
     });
 
-    document.getElementById(id).classList.add('active');
+    const selectedPage = document.getElementById(id);
 
+    if (selectedPage) {
+        selectedPage.classList.add('active');
+    }
+
+    window.scrollTo(0, 0);
 }
 
 
-/* LOCATION PERMISSION */
+/* =================================
+   LOCATION PERMISSION
+================================= */
 
 function getLocation() {
 
@@ -327,7 +384,7 @@ function getLocation() {
 
             locationAllowed = true;
 
-            // Coordinates are not transmitted or stored.
+            // Location coordinates are not transmitted or stored.
 
             status.textContent =
                 "Location permission granted!";
@@ -343,7 +400,7 @@ function getLocation() {
             locationAllowed = false;
 
             status.textContent =
-                "Location permission is required. Please allow it in browser settings.";
+                "Location permission was not granted. Please allow it in browser settings.";
 
         },
 
@@ -357,7 +414,9 @@ function getLocation() {
 }
 
 
-/* PHOTO SELECTION */
+/* =================================
+   PHOTO SELECTION
+================================= */
 
 document.getElementById('photoInput')
 .addEventListener('change', function(event) {
@@ -378,7 +437,15 @@ document.getElementById('photoInput')
     const preview =
         document.getElementById('preview');
 
-    preview.src = URL.createObjectURL(file);
+    if (preview.dataset.oldUrl) {
+        URL.revokeObjectURL(preview.dataset.oldUrl);
+    }
+
+    const imageURL = URL.createObjectURL(file);
+
+    preview.dataset.oldUrl = imageURL;
+
+    preview.src = imageURL;
 
     preview.style.display = 'block';
 
@@ -388,7 +455,9 @@ document.getElementById('photoInput')
 });
 
 
-/* OPEN CAMERA */
+/* =================================
+   OPEN CAMERA
+================================= */
 
 async function openCamera() {
 
@@ -399,6 +468,8 @@ async function openCamera() {
 
             throw new Error("Camera unavailable");
         }
+
+        stopCamera();
 
         cameraStream =
             await navigator.mediaDevices.getUserMedia({
@@ -434,7 +505,9 @@ async function openCamera() {
 }
 
 
-/* TAKE PHOTO */
+/* =================================
+   TAKE PHOTO
+================================= */
 
 function takePhoto() {
 
@@ -480,7 +553,15 @@ function takePhoto() {
         const preview =
             document.getElementById('preview');
 
-        preview.src = URL.createObjectURL(blob);
+        if (preview.dataset.oldUrl) {
+            URL.revokeObjectURL(preview.dataset.oldUrl);
+        }
+
+        const imageURL = URL.createObjectURL(blob);
+
+        preview.dataset.oldUrl = imageURL;
+
+        preview.src = imageURL;
 
         preview.style.display = 'block';
 
@@ -499,7 +580,9 @@ function takePhoto() {
 }
 
 
-/* STOP CAMERA */
+/* =================================
+   STOP CAMERA
+================================= */
 
 function stopCamera() {
 
@@ -515,7 +598,9 @@ function stopCamera() {
 }
 
 
-/* FACE DETECTION */
+/* =================================
+   FACE DETECTION
+================================= */
 
 async function checkFace() {
 
@@ -573,8 +658,9 @@ async function checkFace() {
 
             locateFile: function(file) {
 
-                return
-                    "https://cdn.jsdelivr.net/npm/@mediapipe/face_detection/" + file;
+                // FIXED: return must be on the same line as the URL.
+
+                return "https://cdn.jsdelivr.net/npm/@mediapipe/face_detection/" + file;
 
             }
 
@@ -620,11 +706,15 @@ async function checkFace() {
         status.textContent =
             "Face detected successfully!";
 
-        showResult();
+        setTimeout(function() {
+            showResult();
+        }, 700);
 
     }
 
     catch(error) {
+
+        console.error(error);
 
         status.textContent =
             "Face detection failed. Check your internet connection and try again.";
@@ -634,7 +724,9 @@ async function checkFace() {
 }
 
 
-/* SECRET ADMIRER RESULT */
+/* =================================
+   SECRET ADMIRER RESULT
+================================= */
 
 function showResult() {
 
@@ -669,12 +761,15 @@ function showResult() {
 }
 
 
-/* CLEAN UP */
+/* =================================
+   CLEAN UP CAMERA
+================================= */
 
 window.addEventListener('pagehide', stopCamera);
 
 </script>
 
 </body>
-  </html>
-  
+</html>
+
+            
